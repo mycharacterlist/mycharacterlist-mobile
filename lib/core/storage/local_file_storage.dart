@@ -39,6 +39,35 @@ class LocalFileStorage {
     );
   }
 
+  /// Converts a path to the form kept in the database: `<characterId>/<file>`.
+  ///
+  /// The app container path changes on iOS after updates, so it is not stored.
+  static String toStoredPath(String path) {
+    return StoragePathUtils.pathInsideStorage(path, storageFolderName) ?? path;
+  }
+
+  /// Converts a database path to an absolute path inside [storageRootPath].
+  ///
+  /// Supports both relative paths and absolute paths saved by older versions.
+  static String toCurrentPath(String storedPath, String storageRootPath) {
+    final insidePath = StoragePathUtils.pathInsideStorage(
+      storedPath,
+      storageFolderName,
+    );
+    if (insidePath != null) {
+      return p.joinAll([storageRootPath, ...p.posix.split(insidePath)]);
+    }
+
+    final trimmedPath = storedPath.trim();
+    if (trimmedPath.isEmpty ||
+        trimmedPath.contains(':') ||
+        p.isAbsolute(trimmedPath)) {
+      return storedPath;
+    }
+
+    return p.joinAll([storageRootPath, ...p.posix.split(trimmedPath)]);
+  }
+
   // ---------------------------------------------------------------------------
   // Drafts
   // ---------------------------------------------------------------------------
@@ -187,6 +216,18 @@ class LocalFileStorage {
       normalizedSourcePath,
       normalizedStorageRoot,
     )) {
+      if (_belongsToAnotherCharacter(
+        normalizedSourcePath,
+        normalizedStorageRoot,
+        folder,
+      )) {
+        final copyPath = StoragePathUtils.uniqueFilePath(
+          directoryPath: destinationDirectory.path,
+          extension: p.extension(sourceFile.path),
+        );
+        return (await sourceFile.copy(copyPath)).path;
+      }
+
       final relocatedPath = await _relocateStoredFile(
         sourceFile,
         destinationDirectory,
@@ -326,6 +367,15 @@ class LocalFileStorage {
       return;
     }
 
+    if (characterFolder != null &&
+        _belongsToAnotherCharacter(
+          normalizedPath,
+          normalizedStorageRoot,
+          characterFolder,
+        )) {
+      return;
+    }
+
     if (await file.exists()) {
       await file.delete();
       if (characterFolder != null) {
@@ -340,6 +390,30 @@ class LocalFileStorage {
   }) async {
     for (final path in paths) {
       await deleteFile(path, characterFolder: characterFolder);
+    }
+  }
+
+  /// Deletes files from [previousPaths] that [usedPaths] no longer point to.
+  ///
+  /// Compares the actual files, because different paths may lead to one file.
+  Future<void> deleteUnusedFiles({
+    required Iterable<String> previousPaths,
+    required Iterable<String> usedPaths,
+    required String characterFolder,
+  }) async {
+    final usedFiles = <String>{};
+    for (final path in usedPaths) {
+      final fileKey = await _existingFileKey(path, characterFolder);
+      if (fileKey != null) {
+        usedFiles.add(fileKey);
+      }
+    }
+
+    for (final path in previousPaths) {
+      final fileKey = await _existingFileKey(path, characterFolder);
+      if (fileKey != null && !usedFiles.contains(fileKey)) {
+        await deleteFile(path, characterFolder: characterFolder);
+      }
     }
   }
 
@@ -374,6 +448,31 @@ class LocalFileStorage {
   // ---------------------------------------------------------------------------
   // Internal helpers (library-private, shared with part classes)
   // ---------------------------------------------------------------------------
+
+  Future<String?> _existingFileKey(String path, String characterFolder) async {
+    final resolvedPath = await resolveExistingImagePath(
+      path,
+      characterFolder: characterFolder,
+    );
+
+    return resolvedPath == null
+        ? null
+        : StoragePathUtils.normalizePathForComparison(
+            resolvedPath,
+          ).toLowerCase();
+  }
+
+  bool _belongsToAnotherCharacter(
+    String path,
+    String storageRootPath,
+    String characterFolder,
+  ) {
+    final segments = p.split(p.relative(path, from: storageRootPath));
+
+    return segments.length > 1 &&
+        segments.first != characterFolder &&
+        segments.first != draftsFolder;
+  }
 
   Future<String> _relocateStoredFile(
     File sourceFile,

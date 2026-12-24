@@ -14,8 +14,10 @@ import 'package:mycharacterlist/features/characters/domain/entities/character_ra
 import 'package:mycharacterlist/features/ranking_lists/data/repositories/ranking_list_repository_providers.dart';
 
 final characterLocalDataSourceProvider = Provider<CharacterLocalDataSource>(
-  (ref) =>
-      CharacterLocalDataSource(appDatabase: ref.watch(appDatabaseProvider)),
+  (ref) => CharacterLocalDataSource(
+    appDatabase: ref.watch(appDatabaseProvider),
+    localFileStorage: ref.watch(localFileStorageProvider),
+  ),
 );
 
 final characterRepositoryProvider = Provider<CharacterRepository>(

@@ -55,6 +55,19 @@ abstract final class StoragePathUtils {
         normalizedPath.startsWith(directoryPrefix);
   }
 
+  /// Returns the part of [path] after [storageFolderName] with `/` separators,
+  /// or null when the path does not go through that folder.
+  static String? pathInsideStorage(String path, String storageFolderName) {
+    final segments = p.split(path.trim());
+    final folderIndex = segments.indexOf(storageFolderName);
+
+    if (folderIndex < 0 || folderIndex == segments.length - 1) {
+      return null;
+    }
+
+    return p.posix.joinAll(segments.sublist(folderIndex + 1));
+  }
+
   static bool isInsideDrafts(
     String path,
     String storageRootPath,
