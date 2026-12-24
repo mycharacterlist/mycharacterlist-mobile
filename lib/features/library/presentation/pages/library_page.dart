@@ -271,6 +271,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             scrollController: scrollController,
             filters: filters,
             animeTitles: references.animeTitles,
+            animeCharacterCounts: references.animeCharacterCounts,
             archetypes: references.archetypes,
             onClear: () {
               filters = const CharacterFilters();

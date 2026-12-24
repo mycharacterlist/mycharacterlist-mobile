@@ -9,6 +9,7 @@ import 'package:mycharacterlist/features/characters/domain/entities/grade_defini
 class CharacterReferencesState {
   const CharacterReferencesState({
     this.animeTitles = const [],
+    this.animeCharacterCounts = const {},
     this.archetypes = const [],
     this.gradeDefinitions = const [],
     this.isLoading = false,
@@ -16,6 +17,7 @@ class CharacterReferencesState {
   });
 
   final List<String> animeTitles;
+  final Map<String, int> animeCharacterCounts;
   final List<String> archetypes;
   final List<GradeDefinition> gradeDefinitions;
   final bool isLoading;
@@ -36,10 +38,12 @@ class CharacterReferencesViewModel
   Future<void> load() async {
     try {
       final animeTitles = await _repository.getAnimeTitles();
+      final animeCharacterCounts = await _repository.getAnimeCharacterCounts();
       final archetypes = await _repository.getArchetypes();
       final gradeDefinitions = await _repository.getGradeDefinitions();
       state = CharacterReferencesState(
         animeTitles: animeTitles,
+        animeCharacterCounts: animeCharacterCounts,
         archetypes: archetypes,
         gradeDefinitions: gradeDefinitions,
       );
@@ -61,6 +65,7 @@ class CharacterReferencesViewModel
     } on StateError catch (error) {
       state = CharacterReferencesState(
         animeTitles: state.animeTitles,
+        animeCharacterCounts: state.animeCharacterCounts,
         archetypes: state.archetypes,
         gradeDefinitions: state.gradeDefinitions,
         errorMessage: ErrorMapper.userMessage(error),
@@ -69,6 +74,7 @@ class CharacterReferencesViewModel
     } catch (_) {
       state = CharacterReferencesState(
         animeTitles: state.animeTitles,
+        animeCharacterCounts: state.animeCharacterCounts,
         archetypes: state.archetypes,
         gradeDefinitions: state.gradeDefinitions,
         errorMessage: AppMessages.couldNotSaveGradeDefinition,
