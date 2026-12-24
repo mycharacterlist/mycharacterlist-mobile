@@ -32,6 +32,8 @@ class CharacterJsonExportService {
   final PatchRepository _patchRepository;
   final LocalFileStorage _localFileStorage;
 
+  static const exportFolderName = 'MyCharacterList';
+
   Future<CharacterExportResult> exportToDirectory(
     String parentPath, {
     void Function(CharacterImportProgress progress)? onProgress,
@@ -40,9 +42,13 @@ class CharacterJsonExportService {
     final lists = await _rankingListRepository.getLists();
     final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-');
     final exportDirectory = Directory(
-      p.join(parentPath, 'mycharacterlist_export_$timestamp'),
+      p.join(
+        _exportRootPath(parentPath),
+        'mycharacterlist_export_$timestamp',
+      ),
     );
     await exportDirectory.create(recursive: true);
+    await _hideFromGallery(exportDirectory);
 
     final exportData = await buildCharactersExportData(
       characters,
@@ -362,6 +368,22 @@ class CharacterJsonExportService {
     await source.copy(destination.path);
 
     return relativePath.replaceAll(r'\', '/');
+  }
+
+  /// Keeps all exports in one folder, also when that folder itself was picked.
+  String _exportRootPath(String parentPath) {
+    return p.basename(parentPath) == exportFolderName
+        ? parentPath
+        : p.join(parentPath, exportFolderName);
+  }
+
+  /// Android shows every folder with images as an album unless it has .nomedia.
+  Future<void> _hideFromGallery(Directory directory) async {
+    try {
+      await File(p.join(directory.path, '.nomedia')).create();
+    } on FileSystemException {
+      // The backup itself matters more than hiding it from the gallery.
+    }
   }
 
   String _safePathSegment(String value) {

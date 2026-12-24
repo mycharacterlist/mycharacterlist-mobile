@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:mycharacterlist/features/characters/domain/entities/character.dart';
@@ -171,11 +173,13 @@ class CharactersViewModel extends StateNotifier<CharactersState> {
         hasMore: state.hasMore,
       );
       return result;
-    } catch (_) {
+    } catch (error) {
       state = CharactersState(
         characters: state.characters,
         hasMore: state.hasMore,
-        errorMessage: 'Could not export characters.',
+        errorMessage: error is FileSystemException
+            ? 'Could not save to this folder. Choose one inside Downloads.'
+            : 'Could not export characters.',
       );
       return null;
     }

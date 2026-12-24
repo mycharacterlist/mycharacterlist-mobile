@@ -2,15 +2,19 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-class IosExportDirectoryPicker {
-  IosExportDirectoryPicker._();
+/// Native folder picker for Android and iOS.
+class ExportDirectoryPicker {
+  ExportDirectoryPicker._();
 
   static const _channel = MethodChannel(
     'com.limonnyemalchiki.mycharacterlist/export_directory',
   );
 
+  static bool get isSupported => Platform.isAndroid || Platform.isIOS;
+
+  /// On Android the picker opens in Downloads/MyCharacterList.
   static Future<String?> pickDirectory() async {
-    if (!Platform.isIOS) {
+    if (!isSupported) {
       return null;
     }
 
