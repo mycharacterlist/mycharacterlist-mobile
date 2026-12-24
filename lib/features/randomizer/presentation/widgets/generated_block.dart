@@ -70,6 +70,7 @@ class GeneratedBlock extends StatelessWidget {
                       fontFamily: 'JosefinSlab',
                       fontSize: 25,
                       color: Colors.white,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
@@ -79,7 +80,7 @@ class GeneratedBlock extends StatelessWidget {
                   softWrap: true,
                   style: const TextStyle(
                     fontFamily: 'JosefinSlab',
-                    fontSize: 18,
+                    fontSize: 22,
                     fontStyle: FontStyle.italic,
                     color: Colors.black,
                   ),
