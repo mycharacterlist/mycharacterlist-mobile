@@ -120,6 +120,11 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     await ref.read(compareControllerProvider).showCompareOptionsSheet(context);
   }
 
+  void _openRandomizer() {
+    _unfocusSearch();
+    context.push(AppRoutes.randomizerCharacters);
+  }
+
   Future<void> _importCharacters() async {
     _unfocusSearch();
     final result = await FilePicker.pickFiles(
@@ -303,10 +308,20 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         backButtonColor: AppScreenAppBars.library.backButtonColor,
         titleColor: AppScreenAppBars.library.titleColor,
         onBackPressed: _leaveLibrary,
-        actionWidget: IconButton(
-          icon: const Icon(Icons.compare_arrows, color: Colors.white),
-          tooltip: 'Compare',
-          onPressed: _showCompareOptions,
+        actionWidget: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.casino_outlined, color: Colors.white),
+              tooltip: 'Randomizer',
+              onPressed: _openRandomizer,
+            ),
+            IconButton(
+              icon: const Icon(Icons.compare_arrows, color: Colors.white),
+              tooltip: 'Compare',
+              onPressed: _showCompareOptions,
+            ),
+          ],
         ),
       ),
       bodyWrapper: (body) => GestureDetector(
