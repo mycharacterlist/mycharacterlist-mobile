@@ -2,6 +2,24 @@ import 'package:path_provider/path_provider.dart' as path_provider;
 import 'package:sqflite/sqflite.dart';
 
 class AppDatabase {
+  static const _archetypes = [
+    'Bakadere',
+    'Bokukko',
+    'Dandere',
+    'Deredere',
+    'Dojikko',
+    'Genki',
+    'Gyaru',
+    'Hajidere',
+    'Himedere',
+    'Kamidere',
+    'Kemonomimi',
+    'Kuudere',
+    'Mayadere',
+    'Tsundere',
+    'Yandere',
+  ];
+
   Database? _database;
 
   Future<Database> get database async {
@@ -186,15 +204,6 @@ class AppDatabase {
           'ON character_grades(grade_definition_id)',
         );
 
-        final now = DateTime.now().toIso8601String();
-        const archetypes = [
-          'Dandere',
-          'Deredere',
-          'Himedere',
-          'Kuudere',
-          'Tsundere',
-          'Yandere',
-        ];
         const gradeDefinitions = [
           ('appearance', 'Appearance', 10),
           ('character', 'Character', 10),
@@ -202,14 +211,6 @@ class AppDatabase {
           ('haircut', 'Haircut', 10),
           ('eyes', 'Eyes', 10),
         ];
-
-        for (final name in archetypes) {
-          await database.insert('archetypes', {
-            'id': name.toLowerCase(),
-            'name': name,
-            'created_at': now,
-          });
-        }
 
         for (var index = 0; index < gradeDefinitions.length; index++) {
           final definition = gradeDefinitions[index];
@@ -230,7 +231,21 @@ class AppDatabase {
           await _migratePatchEntriesToV3(database);
         }
       },
+      onOpen: _addMissingArchetypes,
     );
+  }
+
+  /// Runs on every open, so new archetypes only need to be added to the list.
+  Future<void> _addMissingArchetypes(Database database) async {
+    final now = DateTime.now().toIso8601String();
+
+    for (final name in _archetypes) {
+      await database.insert('archetypes', {
+        'id': name.toLowerCase(),
+        'name': name,
+        'created_at': now,
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    }
   }
 
   Future<void> _addRankingListOrderColumn(Database database) async {
