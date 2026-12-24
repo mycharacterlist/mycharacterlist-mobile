@@ -1,163 +1,223 @@
 import 'package:flutter/material.dart';
 
+import 'package:mycharacterlist/features/randomizer/domain/entities/randomizer_selection.dart';
+import 'package:mycharacterlist/features/ranking_lists/domain/entities/ranking_list.dart';
+
 class RandomizerDropBox extends StatefulWidget {
   const RandomizerDropBox({
     super.key,
-    this.onChanged,
+    required this.lists,
+    required this.selection,
+    required this.onChanged,
   });
 
-  final ValueChanged<List<String>>? onChanged;
+  final List<RankingList> lists;
+  final RandomizerSelection selection;
+  final ValueChanged<RandomizerSelection> onChanged;
 
   @override
   State<RandomizerDropBox> createState() => _RandomizerDropBoxState();
 }
 
 class _RandomizerDropBoxState extends State<RandomizerDropBox> {
+  static const _libraryTitle = 'Library';
+  static const _podiumTitle = 'Podium';
+
   bool _isExpanded = false;
 
-  final List<String> _options = [
-    'Library',
-    'Podium',
-    'Main list',
-    'Potential list',
-    'Phantom list',
-  ];
+  String get _title {
+    final selection = widget.selection;
 
-  final Set<String> _selectedValues = {'Library'};
+    if (selection.isEmpty) {
+      return 'Select lists';
+    }
+    if (selection.count > 1) {
+      return 'Selected: ${selection.count}';
+    }
+    if (selection.includesLibrary) {
+      return _libraryTitle;
+    }
+    if (selection.includesPodium) {
+      return _podiumTitle;
+    }
 
-  void _toggleOption(String option) {
-    setState(() {
-      if (_selectedValues.contains(option)) {
-        _selectedValues.remove(option);
-      } else {
-        _selectedValues.add(option);
-      }
-    });
-
-    widget.onChanged?.call(_selectedValues.toList());
+    return widget.lists
+            .where((list) => selection.listIds.contains(list.id))
+            .firstOrNull
+            ?.name ??
+        'Selected: 1';
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: const Color(0xFFD6D6D6),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: const Color(0xFF171717),
-          width: 2,
-        ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          GestureDetector(
-            onTap: () {
-              setState(() {
-                _isExpanded = !_isExpanded;
-              });
-            },
-            child: Container(
-              height: 55,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFD6D6D6),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: const Color(0xFF171717),
-                  width: 1.5,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _selectedValues.isEmpty
-                          ? 'Select lists'
-                          : 'Selected: ${_selectedValues.length}',
-                      style: const TextStyle(
-                        fontFamily: 'JosefinSans',
-                        fontSize: 30,
-                        color: Colors.black,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    _isExpanded
-                        ? Icons.keyboard_arrow_up
-                        : Icons.keyboard_arrow_down,
-                    size: 48,
-                    color: Colors.black,
-                  ),
-                ],
-              ),
-            ),
+    final selection = widget.selection;
+
+    return TapRegion(
+      onTapOutside: (_) {
+        if (_isExpanded) {
+          setState(() => _isExpanded = false);
+        }
+      },
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: const Color(0xFFD6D6D6),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: const Color(0xFF171717),
+            width: 2,
           ),
-
-          if (_isExpanded)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 7),
-              child: Column(
-                children: _options.map((option) {
-                  final bool isSelected =
-                  _selectedValues.contains(option);
-
-                  return GestureDetector(
-                    onTap: () => _toggleOption(option),
-                    child: Container(
-                      height: 48,
-                      decoration: BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(
-                            color: const Color(0xFF777777),
-                            width: option == _options.last ? 0 : 1,
-                          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GestureDetector(
+              onTap: () {
+                setState(() {
+                  _isExpanded = !_isExpanded;
+                });
+              },
+              child: Container(
+                height: 55,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD6D6D6),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: const Color(0xFF171717),
+                    width: 1.5,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'JosefinSans',
+                          fontSize: 30,
+                          color: Colors.black,
                         ),
                       ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              option,
-                              style: TextStyle(
-                                fontFamily: 'JosefinSlab',
-                                fontSize: 31,
-                                fontStyle: option == 'Main list' ||
-                                    option == 'Potential list' ||
-                                    option == 'Phantom list'
-                                    ? FontStyle.italic
-                                    : FontStyle.normal,
-                                color: Colors.black,
-                              ),
-                            ),
-                          ),
-                          Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: Colors.black,
-                                width: 2,
-                              ),
-                              color: const Color(0xFFD6D6D6),
-                            ),
-                            child: isSelected
-                                ? const Icon(
-                              Icons.check,
-                              size: 24,
-                              color: Colors.black,
-                            )
-                                : null,
-                          ),
-                        ],
-                      ),
                     ),
-                  );
-                }).toList(),
+                    Icon(
+                      _isExpanded
+                          ? Icons.keyboard_arrow_up
+                          : Icons.keyboard_arrow_down,
+                      size: 48,
+                      color: Colors.black,
+                    ),
+                  ],
+                ),
               ),
             ),
-        ],
+
+            if (_isExpanded)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.45,
+                ),
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.symmetric(horizontal: 7),
+                  children: [
+                    _DropBoxOption(
+                      title: _libraryTitle,
+                      isSelected: selection.includesLibrary,
+                      onTap: () => widget.onChanged(selection.toggleLibrary()),
+                    ),
+                    _DropBoxOption(
+                      title: _podiumTitle,
+                      isSelected: selection.includesPodium,
+                      isLast: widget.lists.isEmpty,
+                      onTap: () => widget.onChanged(selection.togglePodium()),
+                    ),
+                    for (final (index, list) in widget.lists.indexed)
+                      _DropBoxOption(
+                        title: list.name,
+                        isSelected: selection.listIds.contains(list.id),
+                        isItalic: true,
+                        isLast: index == widget.lists.length - 1,
+                        onTap: () =>
+                            widget.onChanged(selection.toggleList(list.id)),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DropBoxOption extends StatelessWidget {
+  const _DropBoxOption({
+    required this.title,
+    required this.isSelected,
+    required this.onTap,
+    this.isItalic = false,
+    this.isLast = false,
+  });
+
+  final String title;
+  final bool isSelected;
+  final VoidCallback onTap;
+  final bool isItalic;
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        height: 48,
+        decoration: BoxDecoration(
+          border: isLast
+              ? null
+              : const Border(
+                  bottom: BorderSide(color: Color(0xFF777777)),
+                ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'JosefinSlab',
+                  fontSize: 31,
+                  fontStyle: isItalic ? FontStyle.italic : FontStyle.normal,
+                  color: Colors.black,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: Colors.black,
+                  width: 2,
+                ),
+                color: const Color(0xFFD6D6D6),
+              ),
+              child: isSelected
+                  ? const Icon(
+                      Icons.check,
+                      size: 24,
+                      color: Colors.black,
+                    )
+                  : null,
+            ),
+          ],
+        ),
       ),
     );
   }
