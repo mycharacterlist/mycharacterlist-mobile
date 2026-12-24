@@ -94,6 +94,7 @@ flutter:
     - assets/images/InsidePatch_bg.jpg
     - assets/images/Compare_bg.jpg
     - assets/images/cropped_rectangle_gray.png
+    - assets/images/Randomizer_bg.jpg
   #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see
