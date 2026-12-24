@@ -21,7 +21,7 @@ class CharacterLocalDataSource {
     final database = await _appDatabase.database;
     final characters = await database.query(
       'characters',
-      columns: ['id', 'name', 'source_title'],
+      columns: ['id', 'name', 'source_title', 'main_image_path'],
       orderBy: _nameOrderBy,
     );
 

@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mycharacterlist/app/widgets/feedback/app_loading_indicator.dart';
 import 'package:mycharacterlist/app/widgets/feedback/app_message_view.dart';
 import 'package:mycharacterlist/core/errors/app_messages.dart';
+import 'package:mycharacterlist/core/text/text_editing_utils.dart';
 
 import 'package:mycharacterlist/features/characters/domain/entities/character.dart';
+import 'package:mycharacterlist/features/characters/presentation/widgets/character_image.dart';
 import 'package:mycharacterlist/features/ranking_lists/ranking_list_providers.dart';
 
 class SelectCharacterDialog extends ConsumerStatefulWidget {
@@ -37,15 +39,15 @@ class _SelectCharacterDialogState extends ConsumerState<SelectCharacterDialog> {
   }
 
   List<Character> _filterCharacters(List<Character> characters) {
-    final query = _searchController.text.toLowerCase().trim();
+    final query = _searchController.text;
 
-    if (query.isEmpty) {
+    if (normalizeSearchText(query).isEmpty) {
       return characters;
     }
 
     return characters.where((character) {
-      return character.name.toLowerCase().contains(query) ||
-          character.sourceTitle.toLowerCase().contains(query);
+      return matchesSearchQuery(query, character.name) ||
+          matchesSearchQuery(query, character.sourceTitle);
     }).toList();
   }
 
@@ -98,7 +100,7 @@ class _SelectCharacterDialogState extends ConsumerState<SelectCharacterDialog> {
                 TextField(
                   controller: _searchController,
                   decoration: const InputDecoration(
-                    hintText: 'Character name',
+                    hintText: 'Character or anime name',
                     suffixIcon: Icon(Icons.search),
                   ),
                 ),
@@ -114,6 +116,7 @@ class _SelectCharacterDialogState extends ConsumerState<SelectCharacterDialog> {
                         final isSelected = selectedCharacter?.id == character.id;
 
                         return Padding(
+                          key: ValueKey(character.id),
                           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(12),
@@ -122,6 +125,14 @@ class _SelectCharacterDialogState extends ConsumerState<SelectCharacterDialog> {
                                   ? Colors.blue.withOpacity(0.25)
                                   : Colors.transparent,
                               child: ListTile(
+                                contentPadding: const EdgeInsets.only(left: 4, right: 12),
+                                leading: CharacterImage(
+                                  imagePath: character.mainImagePath,
+                                  characterFolder: character.id,
+                                  width: 42,
+                                  height: 56,
+                                  placeholderIconSize: 32,
+                                ),
                                 title: Text(character.name),
                                 subtitle: Text(character.sourceTitle),
                                 onTap: () {

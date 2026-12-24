@@ -77,6 +77,7 @@ class CharacterModel extends Character {
       id: data['id']! as String,
       name: data['name']! as String,
       sourceTitle: data['source_title']! as String,
+      mainImagePath: data['main_image_path'] as String?,
       createdAt: DateTime.fromMillisecondsSinceEpoch(0),
       updatedAt: DateTime.fromMillisecondsSinceEpoch(0),
     );

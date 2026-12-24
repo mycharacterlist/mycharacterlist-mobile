@@ -10,6 +10,7 @@ class MarqueeText extends StatefulWidget {
     required this.style,
     this.enabled = true,
     this.resetToken,
+    this.alignment = Alignment.centerLeft,
   });
 
   final String text;
@@ -18,6 +19,9 @@ class MarqueeText extends StatefulWidget {
 
   /// When this value changes, the marquee animation restarts.
   final Object? resetToken;
+
+  /// Used only when the text fits and does not scroll.
+  final Alignment alignment;
 
   @override
   State<MarqueeText> createState() => _MarqueeTextState();
@@ -201,16 +205,20 @@ class _MarqueeTextState extends State<MarqueeText>
       child: LayoutBuilder(
         builder: (context, constraints) {
           final textPainter = TextPainter(
-            text: TextSpan(text: widget.text, style: widget.style),
+            text: TextSpan(
+              text: widget.text,
+              style: DefaultTextStyle.of(context).style.merge(widget.style),
+            ),
             maxLines: 1,
             textDirection: TextDirection.ltr,
+            textScaler: MediaQuery.textScalerOf(context),
           )..layout();
 
           final fits = textPainter.width <= constraints.maxWidth;
 
           if (fits) {
             return Align(
-              alignment: Alignment.centerLeft,
+              alignment: widget.alignment,
               child: Text(
                 widget.text,
                 maxLines: 1,

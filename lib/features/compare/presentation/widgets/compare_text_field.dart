@@ -1,13 +1,27 @@
 import 'package:flutter/material.dart';
 
 class CustomTextField extends StatelessWidget {
-  const CustomTextField({super.key});
+  const CustomTextField({
+    super.key,
+    required this.controller,
+    required this.focusNode,
+    required this.onChanged,
+    required this.onClear,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 48,
       child: TextField(
+        controller: controller,
+        focusNode: focusNode,
+        onChanged: onChanged,
         style: const TextStyle(
           fontFamily: 'JosefinSans',
           fontSize: 20,
@@ -28,7 +42,7 @@ class CustomTextField extends StatelessWidget {
             vertical: 12,
           ),
           suffixIcon: IconButton(
-            onPressed: () {},
+            onPressed: onClear,
             icon: const Icon(
               Icons.cancel_outlined,
               color: Colors.black,

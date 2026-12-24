@@ -28,6 +28,7 @@ class CompareStatRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
+          flex: 3,
           child: Text(
             leftValue,
             textAlign: TextAlign.center,
@@ -40,11 +41,13 @@ class CompareStatRow extends StatelessWidget {
         ),
 
         Expanded(
+          flex: 4,
           child: Text(
             title,
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 22,
+              height: 1.1,
               color: Colors.white,
               fontFamily: 'ImFellEnglishSC',
             ),
@@ -52,6 +55,7 @@ class CompareStatRow extends StatelessWidget {
         ),
 
         Expanded(
+          flex: 3,
           child: Text(
             rightValue,
             textAlign: TextAlign.center,

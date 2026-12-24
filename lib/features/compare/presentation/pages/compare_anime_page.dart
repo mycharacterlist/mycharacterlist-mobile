@@ -1,29 +1,78 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mycharacterlist/app/widgets/layout/app_appbar.dart';
-import 'package:mycharacterlist/features/compare/presentation/widgets/side_rectangle.dart';
-import 'package:mycharacterlist/features/compare/presentation/widgets/compare_character_picker.dart';
-import 'package:mycharacterlist/features/compare/presentation/widgets/compare_stat_row.dart';
+import 'dart:math';
 
-class CompareAnimePage extends ConsumerStatefulWidget {
+import 'package:flutter/material.dart';
+import 'package:mycharacterlist/app/widgets/layout/app_appbar.dart';
+import 'package:mycharacterlist/app/widgets/utils/system_view_padding.dart';
+import 'package:mycharacterlist/core/presentation/feedback/app_snack_bar.dart';
+import 'package:mycharacterlist/features/compare/domain/entities/compare_anime_group.dart';
+import 'package:mycharacterlist/features/compare/presentation/widgets/compare_character_picker.dart';
+import 'package:mycharacterlist/features/compare/presentation/widgets/compare_stats_list.dart';
+import 'package:mycharacterlist/features/compare/presentation/widgets/side_rectangle.dart';
+
+class CompareAnimePage extends StatefulWidget {
   const CompareAnimePage({super.key});
 
   @override
-  ConsumerState<CompareAnimePage> createState() =>
-      _CompareAnimePageState();
+  State<CompareAnimePage> createState() => _CompareAnimePageState();
 }
 
-class _CompareAnimePageState extends ConsumerState<CompareAnimePage> {
+class _CompareAnimePageState extends State<CompareAnimePage> {
   final ScrollController _scrollController = ScrollController();
+  final FocusNode _leftSearchFocusNode = FocusNode();
+  final FocusNode _rightSearchFocusNode = FocusNode();
+
+  String? _leftCharacterId;
+  String? _rightCharacterId;
 
   @override
   void dispose() {
     _scrollController.dispose();
+    _leftSearchFocusNode.dispose();
+    _rightSearchFocusNode.dispose();
     super.dispose();
+  }
+
+  /// Shows the best character of the anime that the other side does not use.
+  void _selectAnime(CompareAnimeGroup group, {required bool isLeft}) {
+    final oppositeId = isLeft ? _rightCharacterId : _leftCharacterId;
+    final best = group.characters
+        .where((character) => character.id != oppositeId)
+        .firstOrNull;
+
+    _setCharacter(best?.id, isLeft: isLeft);
+  }
+
+  void _selectCharacter(String characterId, {required bool isLeft}) {
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    final oppositeId = isLeft ? _rightCharacterId : _leftCharacterId;
+    if (characterId == oppositeId) {
+      AppSnackBar.showCentered(context, 'This character is already selected');
+      return;
+    }
+
+    _setCharacter(characterId, isLeft: isLeft);
+  }
+
+  void _setCharacter(String? characterId, {required bool isLeft}) {
+    setState(() {
+      if (isLeft) {
+        _leftCharacterId = characterId;
+      } else {
+        _rightCharacterId = characterId;
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final panelBottom = 15 + SystemViewPadding.bottomOf(context);
+    // The body does not resize, so the bottom search is lifted above the keyboard.
+    final keyboardOffset = max(
+      0.0,
+      MediaQuery.viewInsetsOf(context).bottom - panelBottom,
+    );
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
       appBar: CustomAppBar(
@@ -40,204 +89,101 @@ class _CompareAnimePageState extends ConsumerState<CompareAnimePage> {
               fit: BoxFit.cover,
             ),
           ),
-
           Positioned(
             top: 5,
             left: 10,
             right: 10,
-            bottom: 15,
+            bottom: panelBottom,
             child: Image.asset(
               'assets/images/cropped_rectangle_gray.png',
               fit: BoxFit.fill,
             ),
           ),
-
           Positioned(
             top: 5,
             left: 10,
             right: 10,
-            bottom: 15,
-            child: Stack(
+            bottom: panelBottom,
+            child: Column(
               children: [
-                const Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: SideRectangle(),
+                SideRectangle(
+                  focusNode: _leftSearchFocusNode,
+                  selectedCharacterId: _leftCharacterId,
+                  onAnimeSelected: (group) => _selectAnime(group, isLeft: true),
+                  onCharacterSelected: (characterId) =>
+                      _selectCharacter(characterId, isLeft: true),
                 ),
-
-                const Positioned(
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  child: SideRectangle(),
-                ),
-
-                Positioned(
-                  top: 160,
-                  left: 0,
-                  right: 0,
-                  bottom: 160,
+                Expanded(
                   child: Scrollbar(
                     controller: _scrollController,
                     thumbVisibility: true,
                     trackVisibility: true,
                     thickness: 5,
                     radius: const Radius.circular(10),
-                    child: ListView(
+                    child: CustomScrollView(
                       controller: _scrollController,
-                      padding: const EdgeInsets.only(
-                        left: 10,
-                        right: 8,
-                        top: 5,
-                        bottom: 20,
-                      ),
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: FractionallySizedBox(
-                                widthFactor: 0.85,
-                                child: CompareCharacterPicker(),
-                              ),
-                            ),
-                            const SizedBox(width: 20),
-                            Expanded(
-                              child: FractionallySizedBox(
-                                widthFactor: 0.85,
-                                child: CompareCharacterPicker(),
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 3),
-
-                        Row(
-                          children: const [
-                            Expanded(
-                              child: Text(
-                                'Character name',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 25,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                  fontFamily: 'JosefinSans',
+                      slivers: [
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(10, 5, 10, 10),
+                          sliver: SliverToBoxAdapter(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: CompareCharacterPicker(
+                                    characterId: _leftCharacterId,
+                                    onPick: _leftSearchFocusNode.requestFocus,
+                                    onRemove: () =>
+                                        _setCharacter(null, isLeft: true),
+                                    imageWidthFactor: 0.85,
+                                    showSourceTitle: false,
+                                  ),
                                 ),
-                              ),
-                            ),
-                            SizedBox(width: 20),
-                            Expanded(
-                              child: Text(
-                                'Character name',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 25,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                  fontFamily: 'JosefinSans',
+                                const SizedBox(width: 20),
+                                Expanded(
+                                  child: CompareCharacterPicker(
+                                    characterId: _rightCharacterId,
+                                    onPick: _rightSearchFocusNode.requestFocus,
+                                    onRemove: () =>
+                                        _setCharacter(null, isLeft: false),
+                                    imageWidthFactor: 0.85,
+                                    showSourceTitle: false,
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-
-                        const SizedBox(height: 10),
-
-                        const CompareStatRow(
-                          leftValue: '9.0',
-                          title: 'Overall grade',
-                          rightValue: '8.2',
-                          rightColor: Color(0xFF9E9E9E),
+                        SliverPadding(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          sliver: SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: CompareStatsList(
+                              leftCharacterId: _leftCharacterId,
+                              rightCharacterId: _rightCharacterId,
+                            ),
+                          ),
                         ),
-
-                        const SizedBox(height: 10),
-
-                        const CompareStatRow(
-                          leftValue: '10',
-                          title: 'Appearance',
-                          rightValue: '9',
-                          rightColor: Color(0xFF9E9E9E),
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        const CompareStatRow(
-                          leftValue: '9',
-                          title: 'Character',
-                          rightValue: '9',
-                          rightColor: Color(0xFF9E9E9E),
-                          leftColor: Color(0xFF9E9E9E),
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        const CompareStatRow(
-                          leftValue: '9',
-                          title: 'Outfit',
-                          rightValue: '8',
-                          rightColor: Color(0xFF9E9E9E),
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        const CompareStatRow(
-                          leftValue: '9',
-                          title: 'Haircut',
-                          rightValue: '7',
-                          rightColor: Color(0xFF9E9E9E),
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        const CompareStatRow(
-                          leftValue: '8',
-                          title: 'Eyes',
-                          rightValue: '8',
-                          rightColor: Color(0xFF9E9E9E),
-                          leftColor: Color(0xFF9E9E9E),
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        const CompareStatRow(
-                          leftValue: '#12',
-                          title: 'Highest rank position',
-                          rightValue: '#3',
-                          leftColor: Color(0xFF9E9E9E),
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        const CompareStatRow(
-                          leftValue: '17',
-                          title: 'Age',
-                          rightValue: '18',
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        const CompareStatRow(
-                          leftValue: '167',
-                          title: 'Height',
-                          rightValue: '159',
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        const CompareStatRow(
-                          leftValue: 'Tsundere',
-                          title: 'Archetype',
-                          rightValue: 'Deredere',
-                          leftFontSize: 22,
-                          rightFontSize: 22,
-                        ),
-
-                        const SizedBox(height: 20),
                       ],
                     ),
+                  ),
+                ),
+                ListenableBuilder(
+                  listenable: _rightSearchFocusNode,
+                  builder: (context, child) => Transform.translate(
+                    offset: Offset(
+                      0,
+                      _rightSearchFocusNode.hasFocus ? -keyboardOffset : 0,
+                    ),
+                    child: child,
+                  ),
+                  child: SideRectangle(
+                    focusNode: _rightSearchFocusNode,
+                    selectedCharacterId: _rightCharacterId,
+                    onAnimeSelected: (group) =>
+                        _selectAnime(group, isLeft: false),
+                    onCharacterSelected: (characterId) =>
+                        _selectCharacter(characterId, isLeft: false),
                   ),
                 ),
               ],
