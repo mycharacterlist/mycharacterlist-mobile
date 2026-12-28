@@ -1,17 +1,22 @@
 import 'package:sqflite/sqflite.dart';
 
 import 'package:mycharacterlist/core/database/app_database.dart';
+import 'package:mycharacterlist/core/storage/local_file_storage.dart';
 import 'package:mycharacterlist/features/characters/data/models/character_model.dart';
 import 'package:mycharacterlist/features/characters/data/models/character_fact_model.dart';
 
 class CharacterLocalDataSource {
-  const CharacterLocalDataSource({required AppDatabase appDatabase})
-    : _appDatabase = appDatabase;
+  const CharacterLocalDataSource({
+    required AppDatabase appDatabase,
+    required LocalFileStorage localFileStorage,
+  }) : _appDatabase = appDatabase,
+       _localFileStorage = localFileStorage;
 
   static const _nameOrderBy =
       "REPLACE(REPLACE(name, 'Ё', 'Е'), 'ё', 'е') COLLATE NOCASE ASC";
 
   final AppDatabase _appDatabase;
+  final LocalFileStorage _localFileStorage;
 
   Future<List<CharacterModel>> getCharacters() async {
     return _getCharacters();
@@ -21,11 +26,19 @@ class CharacterLocalDataSource {
     final database = await _appDatabase.database;
     final characters = await database.query(
       'characters',
-      columns: ['id', 'name', 'source_title'],
+      columns: ['id', 'name', 'source_title', 'main_image_path'],
       orderBy: _nameOrderBy,
     );
+    final storageRootPath = await _getStorageRootPath();
 
-    return characters.map(CharacterModel.summaryFromDatabase).toList();
+    return characters
+        .map(
+          (character) => CharacterModel.summaryFromDatabase(
+            character,
+            mainImagePath: _readMainImagePath(character, storageRootPath),
+          ),
+        )
+        .toList();
   }
 
   Future<List<CharacterModel>> getCharacterSummariesPage({
@@ -199,17 +212,24 @@ class CharacterLocalDataSource {
 
   Future<void> saveCharacter(CharacterModel character) async {
     final database = await _appDatabase.database;
+    final mainImagePath = character.mainImagePath;
+    final characterData = {
+      ...character.toDatabase(),
+      'main_image_path': mainImagePath == null
+          ? null
+          : LocalFileStorage.toStoredPath(mainImagePath),
+    };
 
     await database.transaction((transaction) async {
       final updatedRows = await transaction.update(
         'characters',
-        character.toDatabase(),
+        characterData,
         where: 'id = ?',
         whereArgs: [character.id],
       );
 
       if (updatedRows == 0) {
-        await transaction.insert('characters', character.toDatabase());
+        await transaction.insert('characters', characterData);
       }
 
       await transaction.delete(
@@ -232,7 +252,9 @@ class CharacterLocalDataSource {
         await transaction.insert('character_gallery_images', {
           'id': '${character.id}_gallery_$index',
           'character_id': character.id,
-          'image_path': character.galleryImagePaths[index],
+          'image_path': LocalFileStorage.toStoredPath(
+            character.galleryImagePaths[index],
+          ),
           'position': index + 1,
         });
       }
@@ -323,10 +345,13 @@ class CharacterLocalDataSource {
       characterIds,
     );
 
+    final storageRootPath = await _getStorageRootPath();
+
     return characters
         .map(
           (character) => CharacterModel.fromDatabase(
             character,
+            mainImagePath: _readMainImagePath(character, storageRootPath),
             galleryImagePaths: const [],
             grades: gradesByCharacterId[character['id']! as String] ?? const {},
             facts: const [],
@@ -340,24 +365,43 @@ class CharacterLocalDataSource {
     Map<String, Object?> character,
   ) async {
     final characterId = character['id']! as String;
+    final storageRootPath = await _getStorageRootPath();
     final galleryImagePaths = await _getGalleryImagePaths(
       database,
       characterId,
+      storageRootPath,
     );
     final grades = await _getGrades(database, characterId);
     final facts = await _getFacts(database, characterId);
 
     return CharacterModel.fromDatabase(
       character,
+      mainImagePath: _readMainImagePath(character, storageRootPath),
       galleryImagePaths: galleryImagePaths,
       grades: grades,
       facts: facts,
     );
   }
 
+  Future<String> _getStorageRootPath() async {
+    return (await _localFileStorage.storageRoot()).path;
+  }
+
+  String? _readMainImagePath(
+    Map<String, Object?> character,
+    String storageRootPath,
+  ) {
+    final storedPath = character['main_image_path'] as String?;
+
+    return storedPath == null
+        ? null
+        : LocalFileStorage.toCurrentPath(storedPath, storageRootPath);
+  }
+
   Future<List<String>> _getGalleryImagePaths(
     DatabaseExecutor database,
     String characterId,
+    String storageRootPath,
   ) async {
     final images = await database.query(
       'character_gallery_images',
@@ -367,7 +411,14 @@ class CharacterLocalDataSource {
       orderBy: 'position ASC',
     );
 
-    return images.map((image) => image['image_path']! as String).toList();
+    return images
+        .map(
+          (image) => LocalFileStorage.toCurrentPath(
+            image['image_path']! as String,
+            storageRootPath,
+          ),
+        )
+        .toList();
   }
 
   Future<Map<String, int>> _getGrades(

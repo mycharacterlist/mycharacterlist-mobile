@@ -11,6 +11,7 @@ class LibraryFilterSheet extends StatefulWidget {
     super.key,
     required this.filters,
     required this.animeTitles,
+    required this.animeCharacterCounts,
     required this.archetypes,
     required this.onClear,
     required this.onApply,
@@ -19,6 +20,7 @@ class LibraryFilterSheet extends StatefulWidget {
 
   final CharacterFilters filters;
   final List<String> animeTitles;
+  final Map<String, int> animeCharacterCounts;
   final List<String> archetypes;
   final VoidCallback onClear;
   final ValueChanged<CharacterFilters> onApply;
@@ -71,6 +73,7 @@ class _LibraryFilterSheetState extends State<LibraryFilterSheet> {
               FilterDropdown(
                 title: 'Anime',
                 items: widget.animeTitles,
+                itemCounts: widget.animeCharacterCounts,
                 initialSelected: animeTitles,
                 onChanged: (value) => animeTitles = value,
               ),

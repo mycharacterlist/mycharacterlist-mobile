@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +15,7 @@ import 'package:mycharacterlist/app/widgets/layout/empty_state_message.dart';
 import 'package:mycharacterlist/app/widgets/layout/screen_scaffold.dart';
 import 'package:mycharacterlist/core/platform/platform_file_helper.dart';
 import 'package:mycharacterlist/core/storage/app_disk_cache.dart';
+import 'package:mycharacterlist/core/errors/app_messages.dart';
 import 'package:mycharacterlist/core/presentation/feedback/app_snack_bar.dart';
 import 'package:mycharacterlist/core/theme/app_colors.dart';
 import 'package:mycharacterlist/core/theme/screen_app_bar_styles.dart';
@@ -120,6 +122,11 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     await ref.read(compareControllerProvider).showCompareOptionsSheet(context);
   }
 
+  void _openRandomizer() {
+    _unfocusSearch();
+    context.push(AppRoutes.randomizerCharacters);
+  }
+
   Future<void> _importCharacters() async {
     _unfocusSearch();
     final result = await FilePicker.pickFiles(
@@ -163,9 +170,21 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
 
   Future<void> _exportCharacters() async {
     _unfocusSearch();
-    final directoryPath = await PlatformFileHelper.pickExportDirectory(
-      dialogTitle: 'Select export folder',
-    );
+    final String? directoryPath;
+    try {
+      directoryPath = await PlatformFileHelper.pickExportDirectory(
+        dialogTitle: 'Select export folder',
+      );
+    } on PlatformException catch (error) {
+      if (mounted) {
+        AppSnackBar.showCentered(
+          context,
+          error.message ?? AppMessages.unknownError,
+        );
+      }
+      return;
+    }
+
     if (directoryPath == null || !mounted) {
       return;
     }
@@ -252,6 +271,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             scrollController: scrollController,
             filters: filters,
             animeTitles: references.animeTitles,
+            animeCharacterCounts: references.animeCharacterCounts,
             archetypes: references.archetypes,
             onClear: () {
               filters = const CharacterFilters();
@@ -303,10 +323,20 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         backButtonColor: AppScreenAppBars.library.backButtonColor,
         titleColor: AppScreenAppBars.library.titleColor,
         onBackPressed: _leaveLibrary,
-        actionWidget: IconButton(
-          icon: const Icon(Icons.compare_arrows, color: Colors.white),
-          tooltip: 'Compare',
-          onPressed: _showCompareOptions,
+        actionWidget: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.casino_outlined, color: Colors.white),
+              tooltip: 'Randomizer',
+              onPressed: _openRandomizer,
+            ),
+            IconButton(
+              icon: const Icon(Icons.compare_arrows, color: Colors.white),
+              tooltip: 'Compare',
+              onPressed: _showCompareOptions,
+            ),
+          ],
         ),
       ),
       bodyWrapper: (body) => GestureDetector(

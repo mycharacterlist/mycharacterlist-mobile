@@ -12,6 +12,19 @@ class CharacterReferenceLocalDataSource {
 
   Future<List<String>> getAnimeTitles() => _getNames('anime_titles');
 
+  Future<Map<String, int>> getAnimeCharacterCounts() async {
+    final database = await _appDatabase.database;
+    final rows = await database.rawQuery(
+      'SELECT source_title, COUNT(*) AS count FROM characters '
+      'GROUP BY source_title',
+    );
+
+    return {
+      for (final row in rows)
+        row['source_title']! as String: row['count']! as int,
+    };
+  }
+
   Future<List<String>> getArchetypes() => _getNames('archetypes');
 
   Future<List<GradeDefinition>> getGradeDefinitions() async {

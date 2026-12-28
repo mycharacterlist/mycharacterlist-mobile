@@ -13,6 +13,7 @@ class AppRoutes {
   static const library = '/library';
   static const compareCharacters = '/compare/characters';
   static const compareAnime = '/compare/anime';
+  static const randomizerCharacters = '/randomizer/characters';
 
   static String rankingListById(String id) => '/lists/$id';
 

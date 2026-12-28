@@ -12,8 +12,10 @@ import 'package:mycharacterlist/app/widgets/layout/screen_scaffold.dart';
 import 'package:mycharacterlist/core/presentation/listeners/view_model_error_listener.dart';
 import 'package:mycharacterlist/core/presentation/feedback/app_snack_bar.dart';
 import 'package:mycharacterlist/core/storage/app_disk_cache.dart';
+import 'package:mycharacterlist/core/storage/local_file_storage.dart';
 import 'package:mycharacterlist/core/theme/screen_app_bar_styles.dart';
 import 'package:mycharacterlist/core/storage/storage_providers.dart';
+import 'package:mycharacterlist/features/characters/domain/entities/character.dart';
 import 'package:mycharacterlist/features/characters/domain/entities/grade_definition.dart';
 import 'package:mycharacterlist/features/library/library_providers.dart';
 import 'package:mycharacterlist/features/library/presentation/controllers/character_form_controller.dart';
@@ -73,11 +75,18 @@ class _CharacterCreatePageState extends ConsumerState<CharacterCreatePage>
   }
 
   Future<void> _loadCharacter() async {
-    final character = await ref
+    final fileStorage = ref.read(localFileStorageProvider);
+    final loadedCharacter = await ref
         .read(createCharacterViewModelProvider.notifier)
         .loadCharacter(widget.characterId!);
 
-    if (!mounted || character == null) {
+    if (loadedCharacter == null) {
+      return;
+    }
+
+    final character = await _resolveImagePaths(loadedCharacter, fileStorage);
+
+    if (!mounted) {
       return;
     }
 
@@ -86,6 +95,29 @@ class _CharacterCreatePageState extends ConsumerState<CharacterCreatePage>
       _animeRenameSource = character.sourceTitle.trim();
       formVersion++;
     });
+  }
+
+  /// Finds images the same way as the character page. Missing files keep their
+  /// original path.
+  Future<Character> _resolveImagePaths(
+    Character character,
+    LocalFileStorage fileStorage,
+  ) async {
+    Future<String?> resolve(String? path) async {
+      return await fileStorage.resolveExistingImagePath(
+            path,
+            characterFolder: character.id,
+          ) ??
+          path;
+    }
+
+    return character.copyWith(
+      mainImagePath: await resolve(character.mainImagePath),
+      galleryImagePaths: [
+        for (final path in character.galleryImagePaths)
+          await resolve(path) ?? path,
+      ],
+    );
   }
 
   void _clearNameError() {

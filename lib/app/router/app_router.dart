@@ -11,6 +11,7 @@ import 'package:mycharacterlist/features/compare/presentation/pages/compare_char
 import 'package:mycharacterlist/features/gallery/presentation/pages/character_gallery_page.dart';
 import 'package:mycharacterlist/features/patches/presentation/pages/ranking_list_patch_detail_page.dart';
 import 'package:mycharacterlist/features/patches/presentation/pages/ranking_list_patches_page.dart';
+import 'package:mycharacterlist/features/randomizer/presentation/pages/randomizer_characters_page.dart';
 import 'package:mycharacterlist/features/ranking_lists/presentation/pages/lists_page.dart';
 import 'package:mycharacterlist/features/ranking_lists/presentation/pages/ranking_list_page.dart';
 
@@ -130,6 +131,13 @@ final List<RouteBase> appRoutes = [
     pageBuilder: (context, state) => buildAppPage(
       state: state,
       child: const CompareAnimePage(),
+    ),
+  ),
+  GoRoute(
+    path: AppRoutes.randomizerCharacters,
+    pageBuilder: (context, state) => buildAppPage(
+      state: state,
+      child: const RandomizerCharactersPage(),
     ),
   ),
 ];

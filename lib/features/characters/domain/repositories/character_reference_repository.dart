@@ -3,6 +3,8 @@ import 'package:mycharacterlist/features/characters/domain/entities/grade_defini
 abstract interface class CharacterReferenceRepository {
   Future<List<String>> getAnimeTitles();
 
+  Future<Map<String, int>> getAnimeCharacterCounts();
+
   Future<List<String>> getArchetypes();
 
   Future<List<GradeDefinition>> getGradeDefinitions();

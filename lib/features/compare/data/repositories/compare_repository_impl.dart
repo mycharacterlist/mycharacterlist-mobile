@@ -10,12 +10,27 @@ class CompareRepositoryImpl implements CompareRepository {
   }) : _characterRepository = characterRepository,
        _referenceRepository = referenceRepository;
 
+  static const _pageSize = 200;
+
   final CharacterRepository _characterRepository;
   final CharacterReferenceRepository _referenceRepository;
 
   @override
-  Future<List<Character>> getCharactersForCompare() {
-    return _characterRepository.getCharacterSummaries();
+  Future<List<Character>> getCharactersForCompare() async {
+    // Summaries have no grades. Pages keep SQL queries within variable limits.
+    final characters = <Character>[];
+
+    while (true) {
+      final page = await _characterRepository.getCharacterListItemsPage(
+        offset: characters.length,
+        limit: _pageSize,
+      );
+      characters.addAll(page);
+
+      if (page.length < _pageSize) {
+        return characters;
+      }
+    }
   }
 
   @override

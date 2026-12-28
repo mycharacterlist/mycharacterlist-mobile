@@ -11,6 +11,11 @@ class CharacterReferenceRepositoryImpl implements CharacterReferenceRepository {
   Future<List<String>> getAnimeTitles() => localDataSource.getAnimeTitles();
 
   @override
+  Future<Map<String, int>> getAnimeCharacterCounts() {
+    return localDataSource.getAnimeCharacterCounts();
+  }
+
+  @override
   Future<List<String>> getArchetypes() => localDataSource.getArchetypes();
 
   @override

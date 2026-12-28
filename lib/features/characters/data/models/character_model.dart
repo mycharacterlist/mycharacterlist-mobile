@@ -72,11 +72,15 @@ class CharacterModel extends Character {
     );
   }
 
-  factory CharacterModel.summaryFromDatabase(Map<String, Object?> data) {
+  factory CharacterModel.summaryFromDatabase(
+    Map<String, Object?> data, {
+    String? mainImagePath,
+  }) {
     return CharacterModel(
       id: data['id']! as String,
       name: data['name']! as String,
       sourceTitle: data['source_title']! as String,
+      mainImagePath: mainImagePath,
       createdAt: DateTime.fromMillisecondsSinceEpoch(0),
       updatedAt: DateTime.fromMillisecondsSinceEpoch(0),
     );
@@ -84,6 +88,7 @@ class CharacterModel extends Character {
 
   factory CharacterModel.fromDatabase(
     Map<String, Object?> data, {
+    String? mainImagePath,
     List<String> galleryImagePaths = const [],
     Map<String, int> grades = const {},
     List<CharacterFact> facts = const [],
@@ -99,7 +104,7 @@ class CharacterModel extends Character {
       archetype: data['archetype'] as String? ?? '',
       gender: data['gender'] as String? ?? '',
       personalNotes: data['personal_notes'] as String? ?? '',
-      mainImagePath: data['main_image_path'] as String?,
+      mainImagePath: mainImagePath,
       galleryImagePaths: galleryImagePaths,
       grades: grades,
       facts: facts,

@@ -7,6 +7,9 @@ class FilterDropdown extends StatefulWidget {
 
   final List<String> items;
 
+  /// Number shown next to each item. Nothing is shown when null.
+  final Map<String, int>? itemCounts;
+
   final Set<String> initialSelected;
 
   final ValueChanged<Set<String>> onChanged;
@@ -19,6 +22,8 @@ class FilterDropdown extends StatefulWidget {
     required this.title,
 
     required this.items,
+
+    this.itemCounts,
 
     this.initialSelected = const {},
 
@@ -58,6 +63,8 @@ class _FilterDropdownState extends State<FilterDropdown> {
 
   @override
   Widget build(BuildContext context) {
+    final itemCounts = widget.itemCounts;
+
     return Container(
       key: widget.clearKey,
 
@@ -154,6 +161,19 @@ class _FilterDropdownState extends State<FilterDropdown> {
                                 ),
                               ),
                             ),
+                            if (itemCounts != null)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 8),
+                                child: Text(
+                                  '${itemCounts[item] ?? 0}',
+                                  style: const TextStyle(
+                                    fontSize: 24,
+                                    fontFamily: 'JosefinSlab',
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.black54,
+                                  ),
+                                ),
+                              ),
                             Checkbox(
                               value: selected.contains(item),
                               activeColor: Colors.black,

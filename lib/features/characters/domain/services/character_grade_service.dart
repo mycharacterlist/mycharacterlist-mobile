@@ -23,9 +23,12 @@ class CharacterGradeService {
     return (normalizedSum / validDefinitions.length) * 10;
   }
 
+  static double roundOverall(double overall) {
+    return (overall * 100).round() / 100;
+  }
+
   static String formatOverall(double overall) {
-    final rounded = (overall * 100).round() / 100;
-    return '${_formatScore(rounded)}/10';
+    return '${_formatScore(roundOverall(overall))}/10';
   }
 
   static String _formatScore(double value) {

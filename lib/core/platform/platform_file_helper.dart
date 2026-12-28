@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:mycharacterlist/core/platform/ios_export_directory_picker.dart';
+import 'package:mycharacterlist/core/platform/export_directory_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 class PlatformFileHelper {
@@ -31,8 +31,8 @@ class PlatformFileHelper {
   static Future<String?> pickExportDirectory({
     required String dialogTitle,
   }) async {
-    if (Platform.isIOS) {
-      return IosExportDirectoryPicker.pickDirectory();
+    if (ExportDirectoryPicker.isSupported) {
+      return ExportDirectoryPicker.pickDirectory();
     }
 
     return FilePicker.getDirectoryPath(dialogTitle: dialogTitle);
@@ -46,7 +46,7 @@ class PlatformFileHelper {
       return await action(directoryPath);
     } finally {
       if (Platform.isIOS) {
-        await IosExportDirectoryPicker.stopAccessing();
+        await ExportDirectoryPicker.stopAccessing();
       }
     }
   }

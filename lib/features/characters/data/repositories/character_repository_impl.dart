@@ -142,14 +142,27 @@ class CharacterRepositoryImpl implements CharacterRepository {
       character.id,
     );
 
-    final mainImagePath = await _localFileStorage.saveOptionalFile(
+    final previousPaths = {
+      previousCharacter?.mainImagePath,
+      ...?previousCharacter?.galleryImagePaths,
+    }.whereType<String>().toSet();
+
+    final mainImagePath = await _saveImage(
       character.mainImagePath,
-      folder: character.id,
+      characterId: character.id,
+      previousPaths: previousPaths,
     );
-    final galleryImagePaths = await _localFileStorage.saveFiles(
-      character.galleryImagePaths,
-      folder: character.id,
-    );
+    final galleryImagePaths = <String>[];
+    for (final path in character.galleryImagePaths) {
+      final savedPath = await _saveImage(
+        path,
+        characterId: character.id,
+        previousPaths: previousPaths,
+      );
+      if (savedPath != null) {
+        galleryImagePaths.add(savedPath);
+      }
+    }
 
     final savedCharacter = CharacterModel(
       id: character.id,
@@ -172,21 +185,11 @@ class CharacterRepositoryImpl implements CharacterRepository {
 
     await _localDataSource.saveCharacter(savedCharacter);
 
-    if (previousCharacter != null) {
-      final savedPaths = {
-        mainImagePath,
-        ...galleryImagePaths,
-      }.whereType<String>().toSet();
-      final previousPaths = {
-        previousCharacter.mainImagePath,
-        ...previousCharacter.galleryImagePaths,
-      }.whereType<String>().toSet();
-
-      await _localFileStorage.deleteFiles(
-        previousPaths.difference(savedPaths).toList(),
-        characterFolder: character.id,
-      );
-    }
+    await _localFileStorage.deleteUnusedFiles(
+      previousPaths: previousPaths,
+      usedPaths: [mainImagePath, ...galleryImagePaths].whereType<String>(),
+      characterFolder: character.id,
+    );
 
     await _localFileStorage.syncCompressedManifest(
       character.id,
@@ -199,6 +202,25 @@ class CharacterRepositoryImpl implements CharacterRepository {
     await _localFileStorage.clearDraftsFolder();
   }
 
+  /// Keeps the reference to an already saved image whose file is missing, so
+  /// one lost image does not prevent saving the character.
+  Future<String?> _saveImage(
+    String? path, {
+    required String characterId,
+    required Set<String> previousPaths,
+  }) async {
+    if (previousPaths.contains(path) &&
+        await _localFileStorage.resolveExistingImagePath(
+              path,
+              characterFolder: characterId,
+            ) ==
+            null) {
+      return path;
+    }
+
+    return _localFileStorage.saveOptionalFile(path, folder: characterId);
+  }
+
   @override
   Future<void> updateCharacterGalleryImagePaths({
     required String characterId,
@@ -209,7 +231,6 @@ class CharacterRepositoryImpl implements CharacterRepository {
       throw StateError('Character not found.');
     }
 
-    final previousPaths = character.galleryImagePaths.toSet();
     final updatedPaths = imagePaths
         .where((path) => path.trim().isNotEmpty)
         .toList(growable: false);
@@ -223,13 +244,12 @@ class CharacterRepositoryImpl implements CharacterRepository {
       ),
     );
 
-    final savedPaths = {
-      character.mainImagePath,
-      ...updatedPaths,
-    }.whereType<String>().toSet();
-
-    await _localFileStorage.deleteFiles(
-      previousPaths.difference(savedPaths).toList(),
+    await _localFileStorage.deleteUnusedFiles(
+      previousPaths: character.galleryImagePaths,
+      usedPaths: [
+        character.mainImagePath,
+        ...updatedPaths,
+      ].whereType<String>(),
       characterFolder: character.id,
     );
 
@@ -288,8 +308,14 @@ class CharacterRepositoryImpl implements CharacterRepository {
       return;
     }
 
-    await _localFileStorage.deleteFile(character.mainImagePath);
-    await _localFileStorage.deleteFiles(character.galleryImagePaths);
+    await _localFileStorage.deleteFile(
+      character.mainImagePath,
+      characterFolder: character.id,
+    );
+    await _localFileStorage.deleteFiles(
+      character.galleryImagePaths,
+      characterFolder: character.id,
+    );
     await _localFileStorage.deleteFolder(character.id);
   }
 
